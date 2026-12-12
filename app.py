@@ -1,32 +1,64 @@
-from flask import Flask ,render_template, request
+from flask import Flask, render_template, request
 import pickle
 import numpy as np
 
 app = Flask(__name__)
 
+# Load the trained model
+with open("model.pkl", "rb") as file:
+    model = pickle.load(file)
+
+
 @app.route('/')
 def home():
     return render_template('index.html')
 
-#prediction function
-def ValuePredictor(to_predict_list):
-    to_predict = to_predict_list[2:]
-    to_predict = np.array(to_predict).reshape(1, 18)
-    loaded_model = pickle.load(open("model.pkl", "rb"))
-    result = loaded_model.predict(to_predict)
-    return result[0]
 
-@app.route('/result', methods = ['POST'])
+@app.route('/result', methods=['POST'])
 def result():
-    if request.method == 'POST':
-        to_predict_list = request.form.to_dict()
-        to_predict_list = list(to_predict_list.values())
-        #to_predict_list = list(map(int, to_predict_list))
-        #print(to_predict_list)
-        result = ValuePredictor(to_predict_list)
-        return render_template("index.html", prediction = 'Life Expectancy(in years): {}'.format(result))
+    try:
+        # Get the 18 numerical input features in model order
+        feature_names = [
+            "Adult Mortality",
+            "Infant Deaths",
+            "Alcohol",
+            "Percentage Expenditure",
+            "Hepatitis B",
+            "Measles",
+            "BMI",
+            "Under-Five Deaths",
+            "Polio",
+            "Total expenditure",
+            "Diphtheria",
+            "HIV/AIDS",
+            "GDP",
+            "Population",
+            "Thinness 1-19 years",
+            "Thinness 5-9 years",
+            "Income composition of resources",
+            "Schooling"
+        ]
+
+        features = [
+            float(request.form[name])
+            for name in feature_names
+        ]
+
+        prediction = model.predict(
+            np.array(features).reshape(1, 18)
+        )[0]
+
+        return render_template(
+            "index.html",
+            prediction=f"Life Expectancy: {prediction:.2f} years"
+        )
+
+    except (ValueError, KeyError):
+        return render_template(
+            "index.html",
+            prediction="Please enter valid numerical values in all fields."
+        )
+
 
 if __name__ == '__main__':
-    if __name__ == '__main__':
     app.run(debug=True)
-            
