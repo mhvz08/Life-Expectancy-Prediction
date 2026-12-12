@@ -27,5 +27,6 @@ def result():
         return render_template("index.html", prediction = 'Life Expectancy(in years): {}'.format(result))
 
 if __name__ == '__main__':
-    app.run()
+    if __name__ == '__main__':
+    app.run(debug=True)
             
